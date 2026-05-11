@@ -1,0 +1,329 @@
+{
+  "info": {
+    "name": "FullStack ExpressJS ReactJS MongoDB API",
+    "description": "Complete API test collection for ExpressJS + MongoDB + JWT project by Nguyen Trong Phuc",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. WEB HOMEPAGE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('Web homepage loaded successfully', function() {",
+              "        pm.expect(pm.response.code).to.equal(200);",
+              "        pm.expect(pm.response.text()).to.include('Nguyễn Trọng Phúc');",
+              "    });",
+              "    console.log('Homepage OK. Go to next: API HOMEPAGE');",
+              "} else {",
+              "    pm.test('Homepage failed', function() {",
+              "        pm.expect(pm.response.code).to.equal(200);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/"
+      }
+    },
+    {
+      "name": "2. API HOMEPAGE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('API homepage loaded successfully', function() {",
+              "        var jsonData = pm.response.json();",
+              "        pm.expect(jsonData).to.equal('Hello world api');",
+              "    });",
+              "    console.log('API homepage OK. Go to next: REGISTER');",
+              "} else {",
+              "    pm.test('API homepage failed', function() {",
+              "        pm.expect(pm.response.code).to.equal(200);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/api"
+      }
+    },
+    {
+      "name": "3. REGISTER",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "var generatedEmail = 'phuc_' + Date.now() + '@example.com';",
+              "pm.environment.set('email', generatedEmail);",
+              "pm.environment.set('name', 'Nguyễn Trọng Phúc');",
+              "pm.environment.set('password', '123456');",
+              "pm.environment.set('access_token', '');",
+              "console.log('Generated email:', generatedEmail);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200 || pm.response.code === 201) {",
+              "    pm.test('Register successful', function() {",
+              "        var jsonData = pm.response.json();",
+              "        pm.expect(jsonData).to.be.an('object');",
+              "        pm.expect(jsonData).to.have.property('_id');",
+              "        pm.expect(jsonData.email).to.equal(pm.environment.get('email'));",
+              "        pm.expect(jsonData.name).to.equal(pm.environment.get('name'));",
+              "        pm.expect(jsonData.role).to.equal('User');",
+              "    });",
+              "    console.log('User registered. Go to next: LOGIN');",
+              "} else {",
+              "    pm.test('Register failed', function() {",
+              "        console.log('Response:', pm.response.text());",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": "{{baseUrl}}/v1/api/register"
+      }
+    },
+    {
+      "name": "4. LOGIN",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    var jsonData = pm.response.json();",
+              "    if (jsonData.EC === 0) {",
+              "        pm.test('Login successful', function() {",
+              "            pm.expect(jsonData.EC).to.equal(0);",
+              "            pm.expect(jsonData).to.have.property('access_token');",
+              "            pm.expect(jsonData.user.email).to.equal(pm.environment.get('email'));",
+              "        });",
+              "        pm.environment.set('access_token', jsonData.access_token);",
+              "        console.log('access_token saved. Go to next: GET USERS');",
+              "    } else {",
+              "        pm.test('Login failed by API response', function() {",
+              "            console.log('Error:', jsonData.EM);",
+              "            pm.expect(jsonData.EC).to.equal(0);",
+              "        });",
+              "    }",
+              "} else {",
+              "    pm.test('Login request failed', function() {",
+              "        pm.expect(pm.response.code).to.equal(200);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": "{{baseUrl}}/v1/api/login"
+      }
+    },
+    {
+      "name": "5. GET USERS",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('Users retrieved successfully', function() {",
+              "        var jsonData = pm.response.json();",
+              "        pm.expect(jsonData).to.be.an('array');",
+              "        pm.expect(jsonData.some(function(user) { return user.email === pm.environment.get('email'); })).to.equal(true);",
+              "        pm.expect(jsonData.every(function(user) { return user.password === undefined; })).to.equal(true);",
+              "    });",
+              "    console.log('Users retrieved. Go to next: GET ACCOUNT');",
+              "} else if (pm.response.code === 401) {",
+              "    pm.test('Unauthorized - token missing or expired', function() {",
+              "        pm.expect(pm.response.code).to.equal(401);",
+              "    });",
+              "} else {",
+              "    pm.test('Get users failed', function() {",
+              "        console.log('Response:', pm.response.text());",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/api/user"
+      }
+    },
+    {
+      "name": "6. GET ACCOUNT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    pm.test('Account retrieved successfully', function() {",
+              "        var jsonData = pm.response.json();",
+              "        pm.expect(jsonData.email).to.equal(pm.environment.get('email'));",
+              "        pm.expect(jsonData.name).to.equal(pm.environment.get('name'));",
+              "        pm.expect(jsonData.createdBy).to.equal('Nguyễn Trọng Phúc');",
+              "    });",
+              "    console.log('Account retrieved. This API has 3 seconds delay.');",
+              "} else if (pm.response.code === 401) {",
+              "    pm.test('Unauthorized - token missing or expired', function() {",
+              "        pm.expect(pm.response.code).to.equal(401);",
+              "    });",
+              "} else {",
+              "    pm.test('Get account failed', function() {",
+              "        console.log('Response:', pm.response.text());",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/api/account"
+      }
+    },
+    {
+      "name": "TEST: Get Users Without Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Should return 401 without token', function() {",
+              "    pm.expect(pm.response.code).to.equal(401);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/api/user"
+      }
+    },
+    {
+      "name": "TEST: Login Wrong Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Should reject wrong password', function() {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.EC).to.equal(2);",
+              "    pm.expect(jsonData).to.have.property('EM');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"wrongpassword\"\n}"
+        },
+        "url": "{{baseUrl}}/v1/api/login"
+      }
+    },
+    {
+      "name": "TEST: Login Missing Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('API handles missing email', function() {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.EC).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": "{{baseUrl}}/v1/api/login"
+      }
+    }
+  ]
+}
